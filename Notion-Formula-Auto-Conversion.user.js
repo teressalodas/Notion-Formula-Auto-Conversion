@@ -172,10 +172,6 @@
         return predicate() || null;
     }
 
-    // -------------------------------------------------------------------------
-    // Core 1: Markdown Pre-processor for Native Notion Paste (Instant & Lossless)
-    // -------------------------------------------------------------------------
-
     function isEscaped(str, idx) {
         let backslashes = 0;
         for (let i = idx - 1; i >= 0 && str[i] === '\\'; i--) {
@@ -183,9 +179,6 @@
         }
         return backslashes % 2 === 1;
     }
-
-    // Disallow nested/stray delimiters inside each pair so broken "\(\)" or unmatched "\("
-    // never swallows subsequent valid formulas in the same paragraph.
     const FORMULA_REGEX = /\$\$((?:(?!\$\$)[\s\S])+?)\$\$|\\\[((?:(?!\\\[|\\\])[\s\S])+?)\\\]|\\\(((?:(?!\\\(|\\\))[\s\S])+?)\\\)|\$(?!\$)([^\$\n]+?)\$/g;
 
     function parseFormulas(text) {
@@ -243,16 +236,7 @@
         }
         return results;
     }
-
-    /**
-     * Converts AI-generated Markdown LaTeX into Notion's native Markdown equation format:
-     * - Protects fenced code blocks (```...```) and inline code (`...`)
-     * - \[...\] on its own line -> $$\n...\n$$ (Notion block equation)
-     * - \(...\) and $...$ -> $$...$$ (Notion inline equation)
-     * - Normalizes inline $$ ... $$ by trimming stray inner spaces
-     */
-    function convertMarkdownForNotion(markdown) {
-        // Protect fenced code blocks and inline code spans first
+function convertMarkdownForNotion(markdown) {
         const codePlaceholders = [];
         const protectedText = markdown.replace(/(```[\s\S]*?```|`[^`\n]+`)/g, m => {
             const token = `\uE000CODE_${codePlaceholders.length}\uE001`;
@@ -290,7 +274,6 @@
                     convertedCount++;
                 }
             } else {
-                // Notion parses $$formula$$ (without outer inner spaces) natively as inline equation
                 replacement = `$$${f.inner}$$`;
                 if (!f.isDoubleDollar || f.fullMatch !== replacement) {
                     convertedCount++;
@@ -301,8 +284,6 @@
             lastPos = f.endIndex;
         }
         out += protectedText.slice(lastPos);
-
-        // Restore protected code blocks
         const finalText = out.replace(/\uE000CODE_(\d+)\uE001/g, (_, idx) => codePlaceholders[Number(idx)]);
         return { text: finalText, convertedCount };
     }
@@ -315,7 +296,6 @@
         if (!target || isInvalidContext(target)) return false;
 
         const types = Array.from(e.clipboardData.types || []);
-        // Never interfere with Notion internal block copy/paste or file/image pastes
         if (types.some(t => t.toLowerCase().includes('notion') || t === 'Files')) {
             return false;
         }
@@ -331,8 +311,6 @@
 
         const plain = e.clipboardData.getData('text/plain');
         const { text: normalized, convertedCount } = convertMarkdownForNotion(plain);
-
-        // Only hijack paste when we actually normalized at least one LaTeX formula
         if (convertedCount === 0) return;
 
         e.preventDefault();
@@ -354,17 +332,12 @@
             showToast(T.pasted(convertedCount), 'done', 2200);
         } catch (err) {
             console.error(T.logPrefix, err);
-            // Fallback to plain insertText if ClipboardEvent construction is restricted
             document.execCommand('insertText', false, normalized);
             showToast(T.pasted(convertedCount), 'done', 2200);
         } finally {
             isSyntheticPaste = false;
         }
     }, true);
-
-    // -------------------------------------------------------------------------
-    // Core 2: Existing Block Conversion via Ctrl+Shift+E (Fallback & Repair)
-    // -------------------------------------------------------------------------
 
     function isInlineCode(node, stopAt) {
         let cur = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
