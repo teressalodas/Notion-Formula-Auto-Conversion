@@ -22,22 +22,28 @@ After installing Violentmonkey / Tampermonkey, click **[Install Script](https://
 
 ## Supported Syntax
 
-| Syntax | Result |
-| ---- | ---- |
-| `$$...$$` / `\[...\]` | Block-level formula |
-| `$...$` / `\(...\)` | Inline formula |
+| Syntax | Result | 
+| ----- | ----- | 
+| `$$...$$` / `\[...\]` | Block-level formula | 
+| `$...$` / `\(...\)` | Inline formula | 
 
-Block-level conversion only applies when the formula occupies its own paragraph; otherwise it falls back to inline to keep content and position intact.
+* Block-level conversion applies only when the formula occupies its own paragraph; otherwise it falls back to inline to keep layout intact. Multiline `$$` / `\[` blocks split across paragraphs are merged automatically.
+
+* Automatically skips fenced code blocks, inline code, escaped delimiters (`\$`), and common currency amounts (e.g., `$10` to `$20`).
 
 ## Usage
 
-Paste the formula → select the scope → press `Ctrl+Shift+E` (Mac: `Cmd+Shift+E`).
+**Auto-Convert on Paste (Recommended)**
 
-With a selection, only the selection is processed; with the cursor inside a formula line, only that line; otherwise the whole document. Formulas are converted from bottom to top, so when there are many, wait for the indicator to disappear before continuing to edit.
+Click the Copy button in your AI chat to copy raw Markdown, then press `Ctrl+V` (Mac: `Cmd+V`) directly in Notion. The script normalizes LaTeX delimiters into Notion's native format before paste so Notion renders all formulas and formatting in one pass. Internal Notion block copies and image pastes are untouched.
+
+**Shortcut Fallback**
+
+For plain-text formulas already on a page, select a scope and press `Ctrl+Shift+E` (Mac: `Cmd+Shift+E`). With a selection, only formulas inside the selection are processed; with the cursor on a formula line, only that line; otherwise the whole document body. Press `Esc` anytime to stop; any failed item automatically rolls back to its original text.
 
 ## Privacy
 
-The script runs only on `app.notion.com`. It makes no network requests, reads or transmits none of your notes, and stores nothing locally.
+The script runs only on `www.notion.so`, `*.notion.site`, `app.notion.com`, and `www.notion.com`. All processing happens locally in your browser — it makes no network requests, transmits none of your notes or clipboard data, and stores nothing locally.
 
 ## About
 
